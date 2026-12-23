@@ -54,7 +54,7 @@
         <div class="transcript" id="transcript" aria-live="polite">
           <p class="empty-state" id="empty-transcript">Görüşmeye katılıp altyazı algılamayı başlattığınızda konuşmalar burada görünür.</p>
         </div>
-        <div class="panel-note">Konuşma tanıma tarayıcınızın desteklediği ses tanıma servisini kullanır. Çeviri için konuşma metni seçilen çeviri servisine gönderilir.</div>
+        <div class="panel-note">Canlı altyazı için mikrofon sesi Deepgram'a, tanınan metin ise sunucuda yapılandırılan çeviri servisine gönderilir.</div>
       </aside>
     </main>
 
@@ -101,10 +101,10 @@
           </select>
         </div>
       </div>
-      <label class="consent"><input id="privacy-consent" type="checkbox" required><span>Mikrofon/kamera erişimini, konuşma tanımanın sesi işleyebileceğini ve altyazı metninin çeviri servisine gönderileceğini anlıyorum.</span></label>
+      <label class="consent"><input id="privacy-consent" type="checkbox" required><span>Mikrofon/kamera erişimini; altyazı için sesimin Deepgram'a, konuşma metnimin ise sunucuda yapılandırılan çeviri sağlayıcısına (DeepL, Google veya LibreTranslate) gönderileceğini anlıyorum.</span></label>
       <p class="form-error" id="join-error" role="alert"></p>
       <button class="join-button" id="join-button" type="submit">Odaya katıl</button>
-      <p class="join-footnote">Altyazı algılama ayrıca başlatılır. VS Code önizlemesi konuşma servisine bağlanamazsa localhost adresini Edge veya Chrome'un kendi penceresinde açın.</p>
+      <p class="join-footnote">Görüşmeye girdikten sonra canlı altyazıyı başlatın. Altyazı için Deepgram API anahtarı sunucuda yapılandırılmış olmalıdır.</p>
     </form>
   </section>
 

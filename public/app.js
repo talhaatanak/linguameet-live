@@ -27,19 +27,17 @@
 
   let socket;
   let localStream;
-  let recognition;
+  let audioContext;
+  let audioSource;
+  let audioProcessor;
+  let mutedAudio;
   let speechActive = false;
-  let recognitionNetworkFailures = 0;
-  let recognitionRestartDelay = 1000;
-  let recognitionRestartTimer;
   let captionsEnabled = true;
   let toastTimer;
   const peerConnections = new Map();
   const pendingPeerConnections = new Map();
   const peerCards = new Map();
   const pendingCandidates = new Map();
-  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-
   const roomFromLink = new URLSearchParams(window.location.search).get("room");
   const roomCodePattern = /^[a-zA-Z0-9_-]{1,64}$/;
   function generateRoomCode() {
@@ -235,20 +233,15 @@
     });
 
     socket.on("caption", addCaption);
-    socket.on("caption-error", ({ message }) => showToast(message));
-  }
-
-  async function translateCaption(text, sourceLang, targetLang) {
-    const endpoint = new URL("https://api.mymemory.translated.net/get");
-    endpoint.searchParams.set("q", text);
-    endpoint.searchParams.set("langpair", `${sourceLang}|${targetLang}`);
-    const response = await fetch(endpoint, { signal: AbortSignal.timeout(10000) });
-    if (!response.ok) throw new Error(`Çeviri servisi HTTP ${response.status}`);
-    const data = await response.json();
-    if (data.responseStatus !== 200 || typeof data.responseData?.translatedText !== "string") {
-      throw new Error(data.responseDetails || "Çeviri yapılamadı");
-    }
-    return data.responseData.translatedText;
+    socket.on("caption-preview", ({ text }) => {
+      elements["speech-preview"].textContent = text ? `Dinleniyor: ${text}` : "";
+      elements["speech-preview"].hidden = !text;
+    });
+    socket.on("caption-error", ({ message }) => {
+      stopRecognition();
+      setStatus(message, true);
+      showToast(message);
+    });
   }
 
   function addCaption(caption) {
@@ -269,132 +262,103 @@
     original.textContent = caption.originalText;
     const translated = document.createElement("div");
     translated.className = "translated";
-    translated.textContent = caption.translatedText || "Çeviri deneniyor…";
+    translated.textContent = caption.translatedText
+      || (caption.sourceLang === caption.targetLang ? caption.originalText : "Çeviri kullanılamıyor; özgün metin yukarıda.");
     top.append(speaker, time);
     article.append(top, original, translated);
     elements.transcript.append(article);
     elements.transcript.scrollTop = elements.transcript.scrollHeight;
-    if (!caption.translatedText && caption.sourceLang !== caption.targetLang) {
-      translateCaption(caption.originalText, caption.sourceLang, caption.targetLang)
-        .then((text) => { translated.textContent = text; })
-        .catch((error) => {
-          console.error("Could not translate caption in browser:", error);
-          translated.textContent = "Çeviri şu anda kullanılamıyor.";
-          showToast("Çeviri başarısız oldu; özgün altyazı yukarıda gösteriliyor.");
-        });
-    }
   }
 
-  function stopRecognition() {
+  function stopRecognition(notifyServer = true) {
     speechActive = false;
-    window.clearTimeout(recognitionRestartTimer);
-    if (recognition) {
-      const currentRecognition = recognition;
-      recognition = null;
-      currentRecognition.onend = null;
-      currentRecognition.onerror = null;
-      currentRecognition.onresult = null;
-      try {
-        currentRecognition.stop();
-      } catch (error) {
-        if (error.name !== "InvalidStateError") {
-          console.error("Could not stop speech recognition:", error);
-        }
-      }
+    if (notifyServer && socket?.connected) socket.emit("caption-stop");
+    if (audioProcessor) {
+      audioProcessor.onaudioprocess = null;
+      audioProcessor.disconnect();
+      audioProcessor = null;
     }
-    recognitionNetworkFailures = 0;
-    recognitionRestartDelay = 1000;
+    audioSource?.disconnect();
+    audioSource = null;
+    mutedAudio?.disconnect();
+    mutedAudio = null;
+    if (audioContext) {
+      audioContext.close().catch((error) => console.error("Could not close audio processing:", error));
+      audioContext = null;
+    }
     elements["speech-preview"].hidden = true;
     elements["speech-preview"].textContent = "";
     elements["speech-button"].setAttribute("aria-pressed", "false");
     elements["speech-button"].querySelector(".tool-label").textContent = "Altyazı algıla";
   }
 
-  function startRecognitionSession() {
-    if (!speechActive) return;
-    const currentRecognition = new SpeechRecognition();
-    recognition = currentRecognition;
-    currentRecognition.lang = elements["source-language"].value;
-    currentRecognition.continuous = true;
-    currentRecognition.interimResults = true;
-    currentRecognition.onresult = (event) => {
-      recognitionNetworkFailures = 0;
-      recognitionRestartDelay = 1000;
-      setStatus(`Konuşma algılanıyor · ${elements["source-language"].selectedOptions[0].textContent}`);
-      let interimText = "";
-      for (let index = event.resultIndex; index < event.results.length; index += 1) {
-        const result = event.results[index];
-        if (result.isFinal && result[0]?.transcript.trim()) {
-          socket.emit("caption", { text: result[0].transcript });
-        } else if (!result.isFinal) {
-          interimText += result[0]?.transcript || "";
-        }
-      }
-      elements["speech-preview"].textContent = interimText.trim()
-        ? `Dinleniyor: ${interimText.trim()}`
-        : "";
-      elements["speech-preview"].hidden = !interimText.trim();
-    };
-    currentRecognition.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        stopRecognition();
-        setStatus("Tarayıcı konuşma tanıma izni vermedi. Site izinlerini kontrol edin.", true);
-      } else if (event.error === "network") {
-        recognitionNetworkFailures += 1;
-        recognitionRestartDelay = Math.min(15000, 1000 * (2 ** Math.min(recognitionNetworkFailures - 1, 4)));
-        setStatus(`Ses tanıma bağlantısı kesildi; ${Math.ceil(recognitionRestartDelay / 1000)} sn sonra yeniden denenecek.`, true);
-      } else if (event.error === "audio-capture") {
-        stopRecognition();
-        setStatus("Mikrofon yakalanamadı. Mikrofonun başka bir uygulama tarafından kullanılmadığını kontrol edin.", true);
-      } else if (event.error === "no-speech") {
-        setStatus("Sessizlik algılandı; konuştuğunuzda dinlemeye devam edeceğim.");
-      } else if (event.error !== "no-speech" && event.error !== "aborted") {
-        setStatus(`Konuşma tanıma hatası: ${event.error}`, true);
-      }
-    };
-    currentRecognition.onend = () => {
-      if (speechActive && recognition === currentRecognition) {
-        recognition = null;
-        elements["speech-preview"].hidden = true;
-        elements["speech-preview"].textContent = "";
-        recognitionRestartTimer = window.setTimeout(() => {
-          startRecognitionSession();
-        }, recognitionRestartDelay);
-      }
-    };
-    try {
-      currentRecognition.start();
-    } catch (error) {
-      recognition = null;
-      if (error.name === "NotAllowedError" || error.name === "SecurityError") {
-        stopRecognition();
-        setStatus("Tarayıcı konuşma tanıma izni vermedi. Site izinlerini kontrol edin.", true);
-      } else {
-        recognitionNetworkFailures += 1;
-        recognitionRestartDelay = Math.min(15000, 1000 * (2 ** Math.min(recognitionNetworkFailures - 1, 4)));
-        setStatus(`Ses tanıma yeniden başlatılamadı; ${Math.ceil(recognitionRestartDelay / 1000)} sn sonra tekrar denenecek.`, true);
-        recognitionRestartTimer = window.setTimeout(startRecognitionSession, recognitionRestartDelay);
-      }
-      return;
+  function convertToPcm16(input, inputRate, outputRate = 16000) {
+    const outputLength = Math.floor(input.length * outputRate / inputRate);
+    const pcm = new Int16Array(outputLength);
+    for (let index = 0; index < outputLength; index += 1) {
+      const sourcePosition = index * inputRate / outputRate;
+      const left = Math.floor(sourcePosition);
+      const right = Math.min(left + 1, input.length - 1);
+      const fraction = sourcePosition - left;
+      const sample = input[left] * (1 - fraction) + input[right] * fraction;
+      pcm[index] = Math.max(-1, Math.min(1, sample)) < 0
+        ? Math.max(-1, Math.min(1, sample)) * 32768
+        : Math.max(-1, Math.min(1, sample)) * 32767;
     }
+    return pcm;
   }
 
-  function startRecognition() {
-    if (!SpeechRecognition) {
-      showToast("Canlı konuşma tanıma için güncel Chrome veya Edge kullanın.");
-      return;
-    }
+  async function startRecognition() {
     if (!localStream?.getAudioTracks().some((track) => track.enabled)) {
       showToast("Altyazı algılamak için mikrofonun açık olması gerekir.");
       return;
     }
-    speechActive = true;
-    recognitionNetworkFailures = 0;
-    recognitionRestartDelay = 1000;
-    elements["speech-button"].setAttribute("aria-pressed", "true");
-    elements["speech-button"].querySelector(".tool-label").textContent = "Altyazı açık · durdur";
-    setStatus(`Konuşma tanıma açık · ${elements["source-language"].selectedOptions[0].textContent}`);
-    startRecognitionSession();
+    if (!socket?.connected) {
+      showToast("Altyazı için önce görüşme sunucusuna bağlanın.");
+      return;
+    }
+
+    const button = elements["speech-button"];
+    button.disabled = true;
+    setStatus("Canlı altyazı servisine bağlanılıyor…");
+    try {
+      const result = await new Promise((resolve, reject) => {
+        socket.timeout(10000).emit("caption-start", (error, response) => {
+          if (error) reject(new Error("Canlı altyazı servisi yanıt vermedi."));
+          else if (response?.error) reject(new Error(response.error));
+          else resolve(response);
+        });
+      });
+      if (!result?.ok) throw new Error("Canlı altyazı bağlantısı kurulamadı.");
+
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error("Bu tarayıcıda canlı ses işleme desteklenmiyor.");
+      audioContext = new AudioContextClass();
+      await audioContext.resume();
+      audioSource = audioContext.createMediaStreamSource(localStream);
+      audioProcessor = audioContext.createScriptProcessor(4096, 1, 1);
+      mutedAudio = audioContext.createGain();
+      mutedAudio.gain.value = 0;
+      audioProcessor.onaudioprocess = (event) => {
+        if (!speechActive || !socket?.connected) return;
+        const samples = convertToPcm16(event.inputBuffer.getChannelData(0), audioContext.sampleRate);
+        if (samples.length) socket.emit("caption-audio", samples.buffer);
+      };
+      audioSource.connect(audioProcessor);
+      audioProcessor.connect(mutedAudio);
+      mutedAudio.connect(audioContext.destination);
+
+      speechActive = true;
+      button.setAttribute("aria-pressed", "true");
+      button.querySelector(".tool-label").textContent = "Altyazı açık · durdur";
+      setStatus(`Canlı altyazı açık · ${elements["source-language"].selectedOptions[0].textContent}`);
+    } catch (error) {
+      stopRecognition();
+      setStatus(error.message || "Canlı altyazı başlatılamadı.", true);
+      showToast(error.message || "Canlı altyazı başlatılamadı.");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   elements["join-target-language"].addEventListener("change", (event) => {
