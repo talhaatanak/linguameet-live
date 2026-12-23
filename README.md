@@ -25,7 +25,7 @@ Render ücretsiz servisleri boşta kalınca uykuya geçebilir ve ilk istek gecik
 - Ses ve video, Socket.IO sinyalleşmesiyle kurulan WebRTC eşler arası bağlantılarından aktarılır.
 - Konuşma tanıma `SpeechRecognition` / `webkitSpeechRecognition` tarayıcı API'sini kullanır. Kullanılabilirlik ve tanıma kalitesi tarayıcıya ve dile göre değişir; güncel Chrome/Edge önerilir. VS Code'un gömülü Electron önizlemesi tanıma servisine bağlanamayabilir; bu durumda `http://localhost:3000` adresini Edge/Chrome'un kendi penceresinde açın.
 - Tanınan son konuşma parçaları sunucuya gönderilir ve her katılımcının hedef diline ayrı çevrilir.
-- Varsayılan çeviri sağlayıcısı MyMemory'nin herkese açık API'sidir; ücretsiz kullanımın kota ve kullanılabilirlik sınırları vardır. Gerçek kullanıcı verileri için kurumsal/özel bir çeviri servisi veya kendi barındırdığınız LibreTranslate sunucusunu yapılandırın.
+- Varsayılan çeviri sağlayıcısı MyMemory'nin herkese açık API'sidir; ücretsiz kullanımın kota ve kullanılabilirlik sınırları vardır. Sunucudaki kota aşılırsa altyazı, katılımcının tarayıcısından çevrilmeyi dener. Gerçek kullanıcı verileri için kurumsal/özel bir çeviri servisi veya kendi barındırdığınız LibreTranslate sunucusunu yapılandırın.
 
 ## İsteğe bağlı yapılandırma
 

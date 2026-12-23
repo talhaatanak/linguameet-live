@@ -147,8 +147,13 @@ io.on("connection", (socket) => {
         });
       } catch (error) {
         console.error(`Translation failed (${sourceLang} -> ${targetLang}):`, error.message);
-        peer.emit("caption-error", {
-          message: "Altyazı çevrilemedi. Çeviri servisi ayarlarını veya bağlantınızı kontrol edin."
+        peer.emit("caption", {
+          speaker: socket.data.name,
+          sourceLang,
+          targetLang,
+          originalText: payload.text.trim(),
+          translatedText: null,
+          timestamp: Date.now()
         });
       }
     }));
