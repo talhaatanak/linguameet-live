@@ -14,7 +14,10 @@
     <header class="topbar">
       <a class="brand" href="/" aria-label="LinguaMeet ana sayfa"><span class="brand-mark">↗</span><span>Lingua<span class="brand-accent">Meet</span></span></a>
       <div class="meeting-title" id="meeting-title">Canlı çok dilli görüşme</div>
-      <div class="meeting-meta"><span class="live-dot"></span><span id="meeting-state">Bağlanmadı</span><span id="participant-count"></span></div>
+      <div class="topbar-actions">
+        <button class="invite-button" id="meeting-copy-invite" type="button" disabled><span aria-hidden="true">↗</span> Davet et</button>
+        <div class="meeting-meta"><span class="live-dot"></span><span id="meeting-state">Bağlanmadı</span><span id="participant-count"></span></div>
+      </div>
     </header>
 
     <main class="workspace">
@@ -47,6 +50,7 @@
         </div>
         <button class="caption-toggle" id="caption-toggle" type="button" aria-pressed="true" disabled>Altyazıları kapat</button>
         <div class="transcript-head"><h2>Canlı döküm</h2><button class="text-button" id="clear-transcript" type="button">Temizle</button></div>
+        <p class="speech-preview" id="speech-preview" hidden aria-live="polite"></p>
         <div class="transcript" id="transcript" aria-live="polite">
           <p class="empty-state" id="empty-transcript">Görüşmeye katılıp altyazı algılamayı başlattığınızda konuşmalar burada görünür.</p>
         </div>

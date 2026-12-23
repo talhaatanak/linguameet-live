@@ -20,8 +20,8 @@
     "create-room-mode", "join-room-mode", "room-help",
     "source-language", "join-target-language", "target-language", "privacy-consent",
     "local-video", "local-placeholder", "local-label", "stage-grid", "call-status",
-    "meeting-state", "participant-count", "mic-button", "camera-button", "speech-button",
-    "caption-toggle", "transcript", "empty-transcript", "clear-transcript", "hand-button",
+    "meeting-state", "participant-count", "meeting-copy-invite", "mic-button", "camera-button", "speech-button",
+    "caption-toggle", "transcript", "speech-preview", "empty-transcript", "clear-transcript", "hand-button",
     "leave-button", "toast", "ended-overlay", "return-button"
   ].map((id) => [id, document.getElementById(id)]));
 
@@ -76,7 +76,7 @@
   }
 
   function enableCallControls(enabled) {
-    ["mic-button", "camera-button", "speech-button", "caption-toggle", "hand-button", "leave-button"]
+    ["meeting-copy-invite", "mic-button", "camera-button", "speech-button", "caption-toggle", "hand-button", "leave-button"]
       .forEach((id) => { elements[id].disabled = !enabled; });
   }
 
@@ -289,14 +289,94 @@
     speechActive = false;
     window.clearTimeout(recognitionRestartTimer);
     if (recognition) {
-      recognition.onend = null;
-      recognition.stop();
+      const currentRecognition = recognition;
       recognition = null;
+      currentRecognition.onend = null;
+      currentRecognition.onerror = null;
+      currentRecognition.onresult = null;
+      try {
+        currentRecognition.stop();
+      } catch (error) {
+        if (error.name !== "InvalidStateError") {
+          console.error("Could not stop speech recognition:", error);
+        }
+      }
     }
     recognitionNetworkFailures = 0;
     recognitionRestartDelay = 1000;
+    elements["speech-preview"].hidden = true;
+    elements["speech-preview"].textContent = "";
     elements["speech-button"].setAttribute("aria-pressed", "false");
     elements["speech-button"].querySelector(".tool-label").textContent = "Altyazı algıla";
+  }
+
+  function startRecognitionSession() {
+    if (!speechActive) return;
+    const currentRecognition = new SpeechRecognition();
+    recognition = currentRecognition;
+    currentRecognition.lang = elements["source-language"].value;
+    currentRecognition.continuous = true;
+    currentRecognition.interimResults = true;
+    currentRecognition.onresult = (event) => {
+      recognitionNetworkFailures = 0;
+      recognitionRestartDelay = 1000;
+      setStatus(`Konuşma algılanıyor · ${elements["source-language"].selectedOptions[0].textContent}`);
+      let interimText = "";
+      for (let index = event.resultIndex; index < event.results.length; index += 1) {
+        const result = event.results[index];
+        if (result.isFinal && result[0]?.transcript.trim()) {
+          socket.emit("caption", { text: result[0].transcript });
+        } else if (!result.isFinal) {
+          interimText += result[0]?.transcript || "";
+        }
+      }
+      elements["speech-preview"].textContent = interimText.trim()
+        ? `Dinleniyor: ${interimText.trim()}`
+        : "";
+      elements["speech-preview"].hidden = !interimText.trim();
+    };
+    currentRecognition.onerror = (event) => {
+      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
+        stopRecognition();
+        setStatus("Tarayıcı konuşma tanıma izni vermedi. Site izinlerini kontrol edin.", true);
+      } else if (event.error === "network") {
+        recognitionNetworkFailures += 1;
+        recognitionRestartDelay = Math.min(15000, 1000 * (2 ** Math.min(recognitionNetworkFailures - 1, 4)));
+        setStatus(`Ses tanıma bağlantısı kesildi; ${Math.ceil(recognitionRestartDelay / 1000)} sn sonra yeniden denenecek.`, true);
+      } else if (event.error === "audio-capture") {
+        stopRecognition();
+        setStatus("Mikrofon yakalanamadı. Mikrofonun başka bir uygulama tarafından kullanılmadığını kontrol edin.", true);
+      } else if (event.error === "no-speech") {
+        setStatus("Sessizlik algılandı; konuştuğunuzda dinlemeye devam edeceğim.");
+      } else if (event.error !== "no-speech" && event.error !== "aborted") {
+        setStatus(`Konuşma tanıma hatası: ${event.error}`, true);
+      }
+    };
+    currentRecognition.onend = () => {
+      if (speechActive && recognition === currentRecognition) {
+        recognition = null;
+        elements["speech-preview"].hidden = true;
+        elements["speech-preview"].textContent = "";
+        recognitionRestartTimer = window.setTimeout(() => {
+          startRecognitionSession();
+        }, recognitionRestartDelay);
+      }
+    };
+    try {
+      currentRecognition.start();
+    } catch (error) {
+      recognition = null;
+      if (error.name === "NotAllowedError" || error.name === "SecurityError") {
+        stopRecognition();
+        setStatus("Tarayıcı konuşma tanıma izni vermedi. Site izinlerini kontrol edin.", true);
+      } else {
+        recognitionNetworkFailures += 1;
+        recognitionRestartDelay = Math.min(15000, 1000 * (2 ** Math.min(recognitionNetworkFailures - 1, 4)));
+        setStatus(`Ses tanıma yeniden başlatılamadı; ${Math.ceil(recognitionRestartDelay / 1000)} sn sonra tekrar denenecek.`, true);
+        recognitionRestartTimer = window.setTimeout(startRecognitionSession, recognitionRestartDelay);
+      }
+      return;
+    }
   }
 
   function startRecognition() {
@@ -311,68 +391,10 @@
     speechActive = true;
     recognitionNetworkFailures = 0;
     recognitionRestartDelay = 1000;
-    const currentRecognition = new SpeechRecognition();
-    recognition = currentRecognition;
-    currentRecognition.lang = elements["source-language"].value;
-    currentRecognition.continuous = true;
-    currentRecognition.interimResults = false;
-    currentRecognition.onresult = (event) => {
-      recognitionNetworkFailures = 0;
-      recognitionRestartDelay = 1000;
-      for (let index = event.resultIndex; index < event.results.length; index += 1) {
-        const result = event.results[index];
-        if (result.isFinal && result[0]?.transcript.trim()) {
-          socket.emit("caption", { text: result[0].transcript });
-        }
-      }
-    };
-    currentRecognition.onerror = (event) => {
-      if (event.error === "not-allowed" || event.error === "service-not-allowed") {
-        stopRecognition();
-        setStatus("Tarayıcı konuşma tanıma izni vermedi. Site izinlerini kontrol edin.", true);
-      } else if (event.error === "network") {
-        recognitionNetworkFailures += 1;
-        recognitionRestartDelay = Math.min(8000, 1000 * (2 ** recognitionNetworkFailures));
-        if (recognitionNetworkFailures >= 3) {
-          stopRecognition();
-          const message = /Electron/i.test(navigator.userAgent)
-            ? "VS Code gömülü tarayıcısı konuşma tanıma servisine bağlanamıyor. Sayfayı Microsoft Edge veya Google Chrome'un kendi penceresinde açıp yeniden deneyin."
-            : "Tarayıcının konuşma tanıma servisine bağlanılamadı. İnternet bağlantısını kontrol edin; sorun sürerse Chrome veya Edge'de yeniden deneyin.";
-          setStatus(message, true);
-        } else {
-          setStatus(`Konuşma tanıma servisine bağlanılamadı; ${recognitionNetworkFailures}/3 yeniden deneme yapılıyor.`, true);
-        }
-      } else if (event.error === "audio-capture") {
-        stopRecognition();
-        setStatus("Mikrofon yakalanamadı. Mikrofonun başka bir uygulama tarafından kullanılmadığını kontrol edin.", true);
-      } else if (event.error !== "no-speech" && event.error !== "aborted") {
-        setStatus(`Konuşma tanıma hatası: ${event.error}`, true);
-      }
-    };
-    currentRecognition.onend = () => {
-      if (speechActive && recognition === currentRecognition) {
-        recognitionRestartTimer = window.setTimeout(() => {
-          if (speechActive && recognition === currentRecognition) {
-            try {
-              currentRecognition.start();
-            } catch (error) {
-              stopRecognition();
-              setStatus(`Konuşma tanıma yeniden başlatılamadı: ${error.message}`, true);
-            }
-          }
-        }, recognitionRestartDelay);
-      }
-    };
-    try {
-      currentRecognition.start();
-    } catch (error) {
-      stopRecognition();
-      setStatus(`Konuşma tanıma başlatılamadı: ${error.message}`, true);
-      return;
-    }
     elements["speech-button"].setAttribute("aria-pressed", "true");
-    elements["speech-button"].querySelector(".tool-label").textContent = "Altyazı algılanıyor";
+    elements["speech-button"].querySelector(".tool-label").textContent = "Altyazı açık · durdur";
     setStatus(`Konuşma tanıma açık · ${elements["source-language"].selectedOptions[0].textContent}`);
+    startRecognitionSession();
   }
 
   elements["join-target-language"].addEventListener("change", (event) => {
@@ -393,7 +415,7 @@
     elements["room-help"].textContent = "Katılmak istediğiniz odanın kodunu ev sahibinden alın ve buraya yazın.";
     elements["room-id"].focus();
   });
-  elements["copy-invite"].addEventListener("click", async () => {
+  async function copyInviteLink() {
     const roomId = elements["room-id"].value.trim();
     if (!roomCodePattern.test(roomId)) {
       showToast("Geçerli bir görüşme kodu girin.");
@@ -409,7 +431,9 @@
       console.error("Could not copy meeting invite:", error);
       showToast("Bağlantı kopyalanamadı; görüşme kodunu katılımcıyla paylaşın.");
     }
-  });
+  }
+  elements["copy-invite"].addEventListener("click", copyInviteLink);
+  elements["meeting-copy-invite"].addEventListener("click", copyInviteLink);
   elements["target-language"].addEventListener("change", () => {
     if (socket?.connected) {
       socket.emit("set-language", elements["target-language"].value, (result) => {
@@ -454,7 +478,10 @@
     track.enabled = !track.enabled;
     elements["mic-button"].setAttribute("aria-pressed", String(!track.enabled));
     elements["mic-button"].querySelector(".tool-label").textContent = track.enabled ? "Mikrofon" : "Mikrofon kapalı";
-    if (!track.enabled && speechActive) stopRecognition();
+    if (!track.enabled && speechActive) {
+      stopRecognition();
+      setStatus("Mikrofon kapalı; altyazı algılama durduruldu.");
+    }
     showToast(track.enabled ? "Mikrofon açıldı" : "Mikrofon kapatıldı");
   });
 
@@ -469,8 +496,12 @@
   });
 
   elements["speech-button"].addEventListener("click", () => {
-    if (speechActive) stopRecognition();
-    else startRecognition();
+    if (speechActive) {
+      stopRecognition();
+      setStatus("Altyazı algılama durduruldu.");
+    } else {
+      startRecognition();
+    }
   });
 
   elements["caption-toggle"].addEventListener("click", () => {
