@@ -8,7 +8,7 @@ Gerçek zamanlı, tarayıcı tabanlı grup görüşmesi ve katılımcı başına
 2. Proje klasöründe `npm install` ve ardından `npm start` çalıştırın.
 3. `http://localhost:3000` adresini Chrome veya Edge'de açın.
 4. Yeni oda için **Yeni oda oluştur** seçeneğini kullanın ve kodu/davet linkini paylaşın. Diğer katılımcılar **Kodla odaya katıl** seçeneğine basıp bu kodu yazabilir; davet linki kodu otomatik doldurur.
-5. Konuşacağınız dili seçin, görüşmeye katılın ve **Altyazı algıla** düğmesine basın. Her katılımcı kendi hedef dilini seçebilir.
+5. Konuşacağınız dili seçin, görüşmeye katılın ve **Altyazı algıla** düğmesine basın. Her katılımcı kendi hedef dilini seçebilir; katıldıktan sonra üstteki **Davet et** düğmesiyle odayı tekrar paylaşabilirsiniz.
 
 ## Ücretsiz HTTPS dağıtımı
 
@@ -23,7 +23,7 @@ Render ücretsiz servisleri boşta kalınca uykuya geçebilir ve ilk istek gecik
 ## Gerçek zamanlı bileşenler
 
 - Ses ve video, Socket.IO sinyalleşmesiyle kurulan WebRTC eşler arası bağlantılarından aktarılır.
-- Konuşma tanıma `SpeechRecognition` / `webkitSpeechRecognition` tarayıcı API'sini kullanır. Kullanılabilirlik ve tanıma kalitesi tarayıcıya ve dile göre değişir; güncel Chrome/Edge önerilir. VS Code'un gömülü Electron önizlemesi tanıma servisine bağlanamayabilir; bu durumda `http://localhost:3000` adresini Edge/Chrome'un kendi penceresinde açın.
+- Konuşma tanıma `SpeechRecognition` / `webkitSpeechRecognition` tarayıcı API'sini kullanır. Ağ kopmalarında yeni tanıma oturumu artan beklemeyle tekrar başlatılır; ara konuşma metni ekranda gösterilir. Kullanılabilirlik ve tanıma kalitesi tarayıcıya ve dile göre değişir; güncel Chrome/Edge önerilir. VS Code'un gömülü Electron önizlemesi tanıma servisine bağlanamayabilir; bu durumda `http://localhost:3000` adresini Edge/Chrome'un kendi penceresinde açın.
 - Tanınan son konuşma parçaları sunucuya gönderilir ve her katılımcının hedef diline ayrı çevrilir.
 - Varsayılan çeviri sağlayıcısı MyMemory'nin herkese açık API'sidir; ücretsiz kullanımın kota ve kullanılabilirlik sınırları vardır. Sunucudaki kota aşılırsa altyazı, katılımcının tarayıcısından çevrilmeyi dener. Gerçek kullanıcı verileri için kurumsal/özel bir çeviri servisi veya kendi barındırdığınız LibreTranslate sunucusunu yapılandırın.
 
