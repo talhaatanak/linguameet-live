@@ -7,7 +7,7 @@ Gerçek zamanlı, tarayıcı tabanlı grup görüşmesi ve katılımcı başına
 1. Node.js 18 veya üstünü yükleyin.
 2. Proje klasöründe `npm install` ve ardından `npm start` çalıştırın.
 3. `http://localhost:3000` adresini Chrome veya Edge'de açın.
-4. Birkaç tarayıcı penceresinde aynı görüşme kodunu kullanın. Mikrofon/kamera izinlerini verin.
+4. Diğer katılımcılara otomatik oluşturulan kodu veya **Bağlantıyı kopyala** ile davet linkini gönderin. Mikrofon/kamera izinlerini verin.
 5. Konuşacağınız dili seçin, görüşmeye katılın ve **Altyazı algıla** düğmesine basın. Her katılımcı kendi hedef dilini seçebilir.
 
 ## Ücretsiz HTTPS dağıtımı
@@ -44,4 +44,4 @@ $env:TRANSLATE_API_KEY = "anahtarınız"
 npm start
 ```
 
-HTTPS veya localhost dışında mikrofon/kamera erişimi tarayıcı tarafından engellenebilir. STUN tek başına her ağda bağlantı garantilemez; üretim dağıtımında TURN, TLS, kimlik doğrulama, oda erişim denetimi ve sağlayıcı gizlilik koşullarının yapılandırılması gerekir. Bu ilk sürümde oda kodunu bilen herkes katılabilir.
+HTTPS veya localhost dışında mikrofon/kamera erişimi tarayıcı tarafından engellenebilir. STUN tek başına her ağda bağlantı garantilemez; üretim dağıtımında TURN, TLS, kimlik doğrulama ve sağlayıcı gizlilik koşullarının yapılandırılması gerekir. Görüşme kodu/linkine sahip herkes odaya katılabilir.
