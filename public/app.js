@@ -229,6 +229,19 @@
     socket.on("caption-error", ({ message }) => showToast(message));
   }
 
+  async function translateCaption(text, sourceLang, targetLang) {
+    const endpoint = new URL("https://api.mymemory.translated.net/get");
+    endpoint.searchParams.set("q", text);
+    endpoint.searchParams.set("langpair", `${sourceLang}|${targetLang}`);
+    const response = await fetch(endpoint, { signal: AbortSignal.timeout(10000) });
+    if (!response.ok) throw new Error(`Çeviri servisi HTTP ${response.status}`);
+    const data = await response.json();
+    if (data.responseStatus !== 200 || typeof data.responseData?.translatedText !== "string") {
+      throw new Error(data.responseDetails || "Çeviri yapılamadı");
+    }
+    return data.responseData.translatedText;
+  }
+
   function addCaption(caption) {
     elements["empty-transcript"].hidden = true;
     const article = document.createElement("article");
@@ -247,11 +260,20 @@
     original.textContent = caption.originalText;
     const translated = document.createElement("div");
     translated.className = "translated";
-    translated.textContent = caption.translatedText;
+    translated.textContent = caption.translatedText || "Çeviri deneniyor…";
     top.append(speaker, time);
     article.append(top, original, translated);
     elements.transcript.append(article);
     elements.transcript.scrollTop = elements.transcript.scrollHeight;
+    if (!caption.translatedText && caption.sourceLang !== caption.targetLang) {
+      translateCaption(caption.originalText, caption.sourceLang, caption.targetLang)
+        .then((text) => { translated.textContent = text; })
+        .catch((error) => {
+          console.error("Could not translate caption in browser:", error);
+          translated.textContent = "Çeviri şu anda kullanılamıyor.";
+          showToast("Çeviri başarısız oldu; özgün altyazı yukarıda gösteriliyor.");
+        });
+    }
   }
 
   function stopRecognition() {
@@ -376,7 +398,7 @@
     event.preventDefault();
     elements["join-error"].textContent = "";
     elements["join-button"].disabled = true;
-    elements["join-button"].textContent = "Cihazlara bağlanılıyor…";
+    elements["join-button"].textContent = "Odaya katılınıyor…";
     try {
       if (!navigator.mediaDevices?.getUserMedia) {
         throw new Error("Mikrofon/kamera için tarayıcı desteği yok; HTTPS veya localhost kullanın.");
@@ -398,7 +420,7 @@
       elements["join-error"].textContent = error.message || "Mikrofon/kamera erişimi başarısız oldu.";
     } finally {
       elements["join-button"].disabled = false;
-      elements["join-button"].textContent = "Mikrofon ve kamerayla katıl";
+      elements["join-button"].textContent = "Odaya katıl";
     }
   });
 
