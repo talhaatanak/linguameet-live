@@ -2,6 +2,7 @@ const express = require("express");
 const http = require("node:http");
 const path = require("node:path");
 const { Server } = require("socket.io");
+const WebSocket = require("ws");
 
 const app = express();
 const server = http.createServer(app);
@@ -28,6 +29,52 @@ app.get("/api/config", (request, response) => {
 
 async function translate(text, source, target) {
   if (source === target) return text;
+
+  if (process.env.DEEPL_AUTH_KEY) {
+    const result = await fetch("https://api-free.deepl.com/v2/translate", {
+      method: "POST",
+      headers: {
+        "Authorization": `DeepL-Auth-Key ${process.env.DEEPL_AUTH_KEY}`,
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        text: [text],
+        source_lang: source.toUpperCase(),
+        target_lang: target.toUpperCase()
+      }),
+      signal: AbortSignal.timeout(10000)
+    });
+    const data = await result.json();
+    if (!result.ok) {
+      const traceId = result.headers.get("X-Trace-ID");
+      throw new Error(`DeepL API HTTP ${result.status}${traceId ? ` (trace: ${traceId})` : ""}: ${data.message || "Çeviri isteği başarısız."}`);
+    }
+    const translatedText = data.translations?.[0]?.text;
+    if (typeof translatedText !== "string") {
+      throw new Error("DeepL beklenen çeviri metnini döndürmedi.");
+    }
+    return translatedText;
+  }
+
+  if (process.env.GOOGLE_TRANSLATE_API_KEY) {
+    const endpoint = new URL("https://translation.googleapis.com/language/translate/v2");
+    endpoint.searchParams.set("key", process.env.GOOGLE_TRANSLATE_API_KEY);
+    const result = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/json; charset=utf-8" },
+      body: JSON.stringify({ q: text, source, target, format: "text" }),
+      signal: AbortSignal.timeout(10000)
+    });
+    const data = await result.json();
+    if (!result.ok) {
+      throw new Error(data.error?.message || `Google Translate API HTTP ${result.status}`);
+    }
+    const translatedText = data.data?.translations?.[0]?.translatedText;
+    if (typeof translatedText !== "string") {
+      throw new Error("Google Translate beklenen çeviri metnini döndürmedi.");
+    }
+    return translatedText;
+  }
 
   if (process.env.TRANSLATE_URL) {
     const endpoint = new URL("/translate", process.env.TRANSLATE_URL);
@@ -57,16 +104,51 @@ async function translate(text, source, target) {
     }
   }
 
-  const endpoint = new URL("https://api.mymemory.translated.net/get");
-  endpoint.searchParams.set("q", text);
-  endpoint.searchParams.set("langpair", `${source}|${target}`);
-  const result = await fetch(endpoint, { signal: AbortSignal.timeout(10000) });
-  if (!result.ok) throw new Error(`Çeviri servisi HTTP ${result.status}`);
-  const data = await result.json();
-  if (data.responseStatus !== 200 || typeof data.responseData?.translatedText !== "string") {
-    throw new Error(data.responseDetails || "Çeviri yapılamadı");
+  throw new Error("Çeviri servisi yapılandırılmamış. Sunucuda DEEPL_AUTH_KEY, GOOGLE_TRANSLATE_API_KEY veya TRANSLATE_URL ayarlayın.");
+}
+
+async function broadcastCaption(socket, text) {
+  const peers = await io.in(socket.data.roomId).fetchSockets();
+  const cache = new Map();
+
+  await Promise.all(peers.map(async (peer) => {
+    const sourceLang = socket.data.sourceLang;
+    const targetLang = peer.data.targetLang || sourceLang;
+    try {
+      if (!cache.has(targetLang)) {
+        cache.set(targetLang, translate(text, sourceLang, targetLang));
+      }
+      const translatedText = await cache.get(targetLang);
+      peer.emit("caption", {
+        speaker: socket.data.name,
+        sourceLang,
+        targetLang,
+        originalText: text,
+        translatedText,
+        timestamp: Date.now()
+      });
+    } catch (error) {
+      console.error(`Translation failed (${sourceLang} -> ${targetLang}):`, error.message);
+      peer.emit("caption", {
+        speaker: socket.data.name,
+        sourceLang,
+        targetLang,
+        originalText: text,
+        translatedText: null,
+        timestamp: Date.now()
+      });
+    }
+  }));
+}
+
+function closeTranscription(socket) {
+  const transcription = socket.data.transcription;
+  if (!transcription) return;
+  socket.data.transcription = null;
+  if (transcription.readyState === WebSocket.OPEN) {
+    transcription.send(JSON.stringify({ type: "CloseStream" }));
   }
-  return data.responseData.translatedText;
+  transcription.close();
 }
 
 function validText(value, maxLength) {
@@ -111,6 +193,100 @@ io.on("connection", (socket) => {
     acknowledge?.({ ok: true });
   });
 
+  socket.on("caption-start", (acknowledge) => {
+    if (!socket.data.roomId) {
+      acknowledge?.({ error: "Önce görüşmeye katılın." });
+      return;
+    }
+    if (!process.env.DEEPGRAM_API_KEY) {
+      acknowledge?.({ error: "Canlı altyazı servisi yapılandırılmamış. Sunucuda DEEPGRAM_API_KEY ayarlanmalı." });
+      return;
+    }
+
+    closeTranscription(socket);
+    const params = new URLSearchParams({
+      model: "nova-3",
+      language: socket.data.sourceLang,
+      encoding: "linear16",
+      sample_rate: "16000",
+      channels: "1",
+      interim_results: "true",
+      smart_format: "true",
+      utterance_end_ms: "1000"
+    });
+    const transcription = new WebSocket(`wss://api.deepgram.com/v1/listen?${params}`, {
+      headers: { Authorization: `Token ${process.env.DEEPGRAM_API_KEY}` }
+    });
+    socket.data.transcription = transcription;
+    let acknowledged = false;
+    const timeout = setTimeout(() => {
+      if (acknowledged) return;
+      acknowledged = true;
+      closeTranscription(socket);
+      acknowledge?.({ error: "Konuşma tanıma servisine zamanında bağlanılamadı." });
+    }, 10000);
+
+    transcription.on("open", () => {
+      clearTimeout(timeout);
+      acknowledged = true;
+      acknowledge?.({ ok: true });
+    });
+    transcription.on("message", (rawMessage) => {
+      let message;
+      try {
+        message = JSON.parse(rawMessage.toString());
+      } catch (error) {
+        console.error("Could not parse transcription response:", error);
+        return;
+      }
+      if (message.type === "Error") {
+        const detail = message.description || message.message || "Konuşma tanıma servisi hata verdi.";
+        socket.emit("caption-error", { message: detail });
+        return;
+      }
+      const text = message.channel?.alternatives?.[0]?.transcript?.trim();
+      if (!text) return;
+      if (message.is_final) {
+        socket.emit("caption-preview", { text: "" });
+        broadcastCaption(socket, text).catch((error) => {
+          console.error("Could not broadcast caption:", error);
+          socket.emit("caption-error", { message: "Altyazı görüşmedeki katılımcılara iletilemedi." });
+        });
+      } else {
+        socket.emit("caption-preview", { text });
+      }
+    });
+    transcription.on("error", (error) => {
+      clearTimeout(timeout);
+      console.error("Transcription provider connection failed:", error.message);
+      if (!acknowledged) {
+        acknowledged = true;
+        acknowledge?.({ error: "Konuşma tanıma servisine bağlanılamadı. API anahtarını ve servis durumunu kontrol edin." });
+      } else {
+        socket.emit("caption-error", { message: "Konuşma tanıma bağlantısı kesildi. Altyazıyı yeniden başlatın." });
+      }
+    });
+    transcription.on("close", (code) => {
+      clearTimeout(timeout);
+      if (socket.data.transcription !== transcription) return;
+      socket.data.transcription = null;
+      if (acknowledged && code !== 1000) {
+        socket.emit("caption-error", { message: "Konuşma tanıma bağlantısı kapandı. Altyazıyı yeniden başlatın." });
+      }
+    });
+  });
+
+  socket.on("caption-audio", (audio) => {
+    const transcription = socket.data.transcription;
+    if (!transcription || transcription.readyState !== WebSocket.OPEN) return;
+    if (!(Buffer.isBuffer(audio) || audio instanceof ArrayBuffer || ArrayBuffer.isView(audio))) return;
+    const chunk = Buffer.from(audio);
+    if (chunk.length === 0 || chunk.length > 32768) return;
+    transcription.send(chunk);
+  });
+
+  socket.on("caption-stop", () => closeTranscription(socket));
+
   socket.on("signal", async (payload) => {
     const roomId = socket.data.roomId;
     if (!roomId || !payload || typeof payload.to !== "string") return;
@@ -123,43 +299,8 @@ io.on("connection", (socket) => {
     });
   });
 
-  socket.on("caption", async (payload) => {
-    const roomId = socket.data.roomId;
-    if (!roomId || !payload || !validText(payload.text, 500)) return;
-    const peers = await io.in(roomId).fetchSockets();
-    const cache = new Map();
-
-    await Promise.all(peers.map(async (peer) => {
-      const sourceLang = socket.data.sourceLang;
-      const targetLang = peer.data.targetLang || sourceLang;
-      try {
-        if (!cache.has(targetLang)) {
-          cache.set(targetLang, translate(payload.text.trim(), sourceLang, targetLang));
-        }
-        const translatedText = await cache.get(targetLang);
-        peer.emit("caption", {
-          speaker: socket.data.name,
-          sourceLang,
-          targetLang,
-          originalText: payload.text.trim(),
-          translatedText,
-          timestamp: Date.now()
-        });
-      } catch (error) {
-        console.error(`Translation failed (${sourceLang} -> ${targetLang}):`, error.message);
-        peer.emit("caption", {
-          speaker: socket.data.name,
-          sourceLang,
-          targetLang,
-          originalText: payload.text.trim(),
-          translatedText: null,
-          timestamp: Date.now()
-        });
-      }
-    }));
-  });
-
   socket.on("disconnect", () => {
+    closeTranscription(socket);
     if (socket.data.roomId) {
       socket.to(socket.data.roomId).emit("peer-left", { id: socket.id });
     }
