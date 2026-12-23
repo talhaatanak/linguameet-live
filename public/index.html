@@ -71,9 +71,14 @@
       <div class="brand join-brand"><span class="brand-mark">↗</span><span>Lingua<span class="brand-accent">Meet</span></span></div>
       <h1 id="join-title">Çok dilli görüşmeye katıl</h1>
       <p class="join-description">Video görüşmesi yapın; konuşmaları kendi dilinizde canlı altyazı olarak görün.</p>
+      <div class="room-mode" role="group" aria-label="Oda işlemi">
+        <button id="create-room-mode" type="button" aria-pressed="true">Yeni oda oluştur</button>
+        <button id="join-room-mode" type="button" aria-pressed="false">Kodla odaya katıl</button>
+      </div>
+      <p class="room-help" id="room-help">Bu yeni odanın kodunu diğer katılımcılarla paylaşın.</p>
       <label for="display-name">Adınız</label>
       <input id="display-name" name="name" maxlength="48" autocomplete="name" placeholder="Örn. Ayşe Yılmaz" required>
-      <label for="room-id">Görüşme kodu</label>
+      <label for="room-id">Oda kodu</label>
       <div class="room-row">
         <input id="room-id" name="room" maxlength="64" placeholder="Otomatik oluşturuldu" required>
         <button class="copy-link-button" id="copy-invite" type="button">Bağlantıyı kopyala</button>

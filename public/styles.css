@@ -69,6 +69,10 @@ select:focus, input:focus, button:focus-visible { outline: 2px solid #a7f3d0; ou
 .join-brand { margin-bottom: 24px; }
 .join-card h1 { margin: 0 0 8px; font-size: 23px; }
 .join-description { margin: 0 0 20px; color: #aaafbc; line-height: 1.5; font-size: 13px; }
+.room-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+.room-mode button { padding: 10px 8px; border: 1px solid #393e4c; border-radius: 10px; background: #222632; color: #b7bac5; font-size: 12px; cursor: pointer; }
+.room-mode button[aria-pressed="true"] { border-color: #a7f3d0; background: #25352f; color: #a7f3d0; }
+.room-help { min-height: 30px; margin: 0 0 15px; color: #9095a3; font-size: 11px; line-height: 1.4; }
 .join-card > input { margin-bottom: 15px; }
 .room-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin-bottom: 15px; }
 .copy-link-button { padding: 0 11px; border: 1px solid #393e4c; border-radius: 10px; background: #222632; color: #a7f3d0; font-size: 11px; cursor: pointer; }

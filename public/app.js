@@ -17,6 +17,7 @@
   };
   const elements = Object.fromEntries([
     "join-form", "join-overlay", "join-error", "join-button", "display-name", "room-id", "copy-invite",
+    "create-room-mode", "join-room-mode", "room-help",
     "source-language", "join-target-language", "target-language", "privacy-consent",
     "local-video", "local-placeholder", "local-label", "stage-grid", "call-status",
     "meeting-state", "participant-count", "mic-button", "camera-button", "speech-button",
@@ -41,12 +42,20 @@
 
   const roomFromLink = new URLSearchParams(window.location.search).get("room");
   const roomCodePattern = /^[a-zA-Z0-9_-]{1,64}$/;
-  if (roomFromLink && roomCodePattern.test(roomFromLink)) {
-    elements["room-id"].value = roomFromLink;
-  } else {
+  function generateRoomCode() {
     const alphabet = "23456789abcdefghjkmnpqrstuvwxyz";
     const randomBytes = window.crypto.getRandomValues(new Uint8Array(12));
-    elements["room-id"].value = Array.from(randomBytes, (byte) => alphabet[byte % alphabet.length]).join("");
+    return Array.from(randomBytes, (byte) => alphabet[byte % alphabet.length]).join("");
+  }
+
+  if (roomFromLink && roomCodePattern.test(roomFromLink)) {
+    elements["room-id"].value = roomFromLink;
+    elements["join-room-mode"].setAttribute("aria-pressed", "true");
+    elements["create-room-mode"].setAttribute("aria-pressed", "false");
+    elements["room-id"].placeholder = "Davet bağlantısından dolduruldu";
+    elements["room-help"].textContent = "Paylaşılan oda koduyla katılıyorsunuz.";
+  } else {
+    elements["room-id"].value = generateRoomCode();
   }
 
   function setStatus(message, isError = false) {
@@ -368,6 +377,21 @@
 
   elements["join-target-language"].addEventListener("change", (event) => {
     elements["target-language"].value = event.target.value;
+  });
+  elements["create-room-mode"].addEventListener("click", () => {
+    elements["create-room-mode"].setAttribute("aria-pressed", "true");
+    elements["join-room-mode"].setAttribute("aria-pressed", "false");
+    elements["room-id"].value = generateRoomCode();
+    elements["room-id"].placeholder = "Otomatik oluşturuldu";
+    elements["room-help"].textContent = "Bu yeni odanın kodunu diğer katılımcılarla paylaşın.";
+  });
+  elements["join-room-mode"].addEventListener("click", () => {
+    elements["create-room-mode"].setAttribute("aria-pressed", "false");
+    elements["join-room-mode"].setAttribute("aria-pressed", "true");
+    elements["room-id"].value = "";
+    elements["room-id"].placeholder = "Oda sahibinin verdiği kodu yazın";
+    elements["room-help"].textContent = "Katılmak istediğiniz odanın kodunu ev sahibinden alın ve buraya yazın.";
+    elements["room-id"].focus();
   });
   elements["copy-invite"].addEventListener("click", async () => {
     const roomId = elements["room-id"].value.trim();
