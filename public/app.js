@@ -16,7 +16,7 @@
     "es-ES": "es"
   };
   const elements = Object.fromEntries([
-    "join-form", "join-overlay", "join-error", "join-button", "display-name", "room-id",
+    "join-form", "join-overlay", "join-error", "join-button", "display-name", "room-id", "copy-invite",
     "source-language", "join-target-language", "target-language", "privacy-consent",
     "local-video", "local-placeholder", "local-label", "stage-grid", "call-status",
     "meeting-state", "participant-count", "mic-button", "camera-button", "speech-button",
@@ -38,6 +38,16 @@
   const peerCards = new Map();
   const pendingCandidates = new Map();
   const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+  const roomFromLink = new URLSearchParams(window.location.search).get("room");
+  const roomCodePattern = /^[a-zA-Z0-9_-]{1,64}$/;
+  if (roomFromLink && roomCodePattern.test(roomFromLink)) {
+    elements["room-id"].value = roomFromLink;
+  } else {
+    const alphabet = "23456789abcdefghjkmnpqrstuvwxyz";
+    const randomBytes = window.crypto.getRandomValues(new Uint8Array(12));
+    elements["room-id"].value = Array.from(randomBytes, (byte) => alphabet[byte % alphabet.length]).join("");
+  }
 
   function setStatus(message, isError = false) {
     elements["call-status"].textContent = message;
@@ -336,6 +346,23 @@
 
   elements["join-target-language"].addEventListener("change", (event) => {
     elements["target-language"].value = event.target.value;
+  });
+  elements["copy-invite"].addEventListener("click", async () => {
+    const roomId = elements["room-id"].value.trim();
+    if (!roomCodePattern.test(roomId)) {
+      showToast("Geçerli bir görüşme kodu girin.");
+      return;
+    }
+    const inviteUrl = new URL(window.location.href);
+    inviteUrl.search = "";
+    inviteUrl.searchParams.set("room", roomId);
+    try {
+      await navigator.clipboard.writeText(inviteUrl.toString());
+      showToast("Davet bağlantısı kopyalandı.");
+    } catch (error) {
+      console.error("Could not copy meeting invite:", error);
+      showToast("Bağlantı kopyalanamadı; görüşme kodunu katılımcıyla paylaşın.");
+    }
   });
   elements["target-language"].addEventListener("change", () => {
     if (socket?.connected) {

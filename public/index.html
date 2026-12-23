@@ -74,7 +74,10 @@
       <label for="display-name">Adınız</label>
       <input id="display-name" name="name" maxlength="48" autocomplete="name" placeholder="Örn. Ayşe Yılmaz" required>
       <label for="room-id">Görüşme kodu</label>
-      <input id="room-id" name="room" maxlength="64" value="linguameet" required>
+      <div class="room-row">
+        <input id="room-id" name="room" maxlength="64" placeholder="Otomatik oluşturuldu" required>
+        <button class="copy-link-button" id="copy-invite" type="button">Bağlantıyı kopyala</button>
+      </div>
       <div class="form-row">
         <div><label for="source-language">Ben konuşacağım</label>
           <select id="source-language">

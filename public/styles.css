@@ -70,6 +70,9 @@ select:focus, input:focus, button:focus-visible { outline: 2px solid #a7f3d0; ou
 .join-card h1 { margin: 0 0 8px; font-size: 23px; }
 .join-description { margin: 0 0 20px; color: #aaafbc; line-height: 1.5; font-size: 13px; }
 .join-card > input { margin-bottom: 15px; }
+.room-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; margin-bottom: 15px; }
+.copy-link-button { padding: 0 11px; border: 1px solid #393e4c; border-radius: 10px; background: #222632; color: #a7f3d0; font-size: 11px; cursor: pointer; }
+.copy-link-button:hover { background: #303543; }
 .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
 .form-row label { min-height: 30px; }
 .form-row select { font-size: 12px; }
