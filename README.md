@@ -7,7 +7,7 @@ Gerçek zamanlı, tarayıcı tabanlı grup görüşmesi ve katılımcı başına
 1. Node.js 18 veya üstünü yükleyin.
 2. Proje klasöründe `npm install` ve ardından `npm start` çalıştırın.
 3. `http://localhost:3000` adresini Chrome veya Edge'de açın.
-4. Diğer katılımcılara otomatik oluşturulan kodu veya **Bağlantıyı kopyala** ile davet linkini gönderin. Mikrofon/kamera izinlerini verin.
+4. Yeni oda için **Yeni oda oluştur** seçeneğini kullanın ve kodu/davet linkini paylaşın. Diğer katılımcılar **Kodla odaya katıl** seçeneğine basıp bu kodu yazabilir; davet linki kodu otomatik doldurur.
 5. Konuşacağınız dili seçin, görüşmeye katılın ve **Altyazı algıla** düğmesine basın. Her katılımcı kendi hedef dilini seçebilir.
 
 ## Ücretsiz HTTPS dağıtımı
