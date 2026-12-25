@@ -221,10 +221,9 @@ io.on("connection", (socket) => {
       encoding: "linear16",
       sample_rate: "16000",
       channels: "1",
-      interim_results: "false",
+      interim_results: "true",
       smart_format: "true",
-      utterance_end_ms: "700",
-      endpointing: "300"
+      utterance_end_ms: "1000"
     });
     const transcription = new WebSocket(`wss://api.deepgram.com/v1/listen?${params}`, {
       headers: { Authorization: `Token ${process.env.DEEPGRAM_API_KEY}` }
