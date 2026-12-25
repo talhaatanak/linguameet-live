@@ -20,7 +20,6 @@
     "create-room-mode", "join-room-mode", "room-help",
     "source-language", "join-target-language", "target-language", "privacy-consent",
     "local-video", "local-placeholder", "local-label", "stage-grid", "call-status",
-    "caption-overlay",
     "meeting-state", "participant-count", "meeting-copy-invite", "mic-button", "camera-button", "speech-button",
     "caption-toggle", "transcript", "speech-preview", "empty-transcript", "clear-transcript", "hand-button",
     "leave-button", "toast", "ended-overlay", "return-button"
@@ -247,15 +246,6 @@
 
   function addCaption(caption) {
     elements["empty-transcript"].hidden = true;
-    elements["caption-overlay"].hidden = false;
-    const translatedText = caption.translatedText
-      || (caption.sourceLang === caption.targetLang ? caption.originalText : "Çeviri kullanılamıyor");
-    const overlayLine = document.createElement("div");
-    overlayLine.className = "caption-line";
-    overlayLine.textContent = translatedText;
-    elements["caption-overlay"].append(overlayLine);
-    const overlayLines = elements["caption-overlay"].querySelectorAll(".caption-line");
-    if (overlayLines.length > 3) overlayLines[0].remove();
 
     const article = document.createElement("article");
     article.className = "utterance";
@@ -304,6 +294,8 @@
     elements["speech-preview"].hidden = true;
     elements["speech-preview"].textContent = "";
     elements["speech-button"].setAttribute("aria-pressed", "false");
+    elements["speech-button"].setAttribute("aria-label", "Altyazı algıla");
+    elements["speech-button"].title = "Altyazı algıla";
     elements["speech-button"].querySelector(".tool-label").textContent = "Altyazı algıla";
   }
 
@@ -365,6 +357,8 @@
 
       speechActive = true;
       button.setAttribute("aria-pressed", "true");
+      button.setAttribute("aria-label", "Altyazıyı durdur");
+      button.title = "Altyazıyı durdur";
       button.querySelector(".tool-label").textContent = "Altyazı açık · durdur";
       setStatus(`Canlı altyazı açık · ${elements["source-language"].selectedOptions[0].textContent}`);
     } catch (error) {
@@ -457,6 +451,8 @@
     if (!track) return;
     track.enabled = !track.enabled;
     elements["mic-button"].setAttribute("aria-pressed", String(!track.enabled));
+    elements["mic-button"].setAttribute("aria-label", track.enabled ? "Mikrofon açık" : "Mikrofon kapalı");
+    elements["mic-button"].title = track.enabled ? "Mikrofon açık" : "Mikrofon kapalı";
     elements["mic-button"].querySelector(".tool-label").textContent = track.enabled ? "Mikrofon" : "Mikrofon kapalı";
     if (!track.enabled && speechActive) {
       stopRecognition();
@@ -494,8 +490,6 @@
 
   elements["clear-transcript"].addEventListener("click", () => {
     elements.transcript.querySelectorAll(".utterance").forEach((line) => line.remove());
-    elements["caption-overlay"].querySelectorAll(".caption-line").forEach((line) => line.remove());
-    elements["caption-overlay"].hidden = true;
     elements["empty-transcript"].hidden = false;
   });
 

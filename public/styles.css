@@ -139,17 +139,6 @@ button:disabled { cursor: not-allowed; }
 }
 .call-status { display:flex; align-items:center; min-width:0; overflow:hidden; color:var(--muted); font-size:10px; white-space:nowrap; text-overflow:ellipsis; }
 .error-text { color:var(--danger); }
-.caption-overlay {
-  position:absolute; z-index:7; bottom:48px; left:50%; display:flex; flex-direction:column;
-  align-items:center; gap:7px; width:min(760px,calc(100% - 48px)); transform:translateX(-50%); pointer-events:none;
-}
-.caption-line {
-  max-width:100%; padding:10px 16px; overflow:hidden; border:1px solid rgba(255,255,255,.14); border-radius:13px;
-  background:rgba(9,11,16,.9); box-shadow:0 12px 34px rgba(0,0,0,.48),inset 3px 0 var(--accent);
-  color:#fff; font-size:clamp(14px,1.35vw,19px); font-weight:750; line-height:1.38;
-  text-align:center; text-shadow:0 1px 2px rgba(0,0,0,.8); white-space:nowrap; text-overflow:ellipsis;
-  backdrop-filter:blur(18px); animation:caption-in .3s cubic-bezier(.2,.75,.25,1) both;
-}
 .side-panel {
   display:grid; grid-template-rows:auto auto auto minmax(0,1fr); min-width:0; min-height:0; overflow:hidden;
   border:1px solid var(--line); border-radius:var(--radius);
@@ -330,8 +319,6 @@ select:hover,input:not([type="checkbox"]):hover { border-color:rgba(184,156,255,
   .stage-grid>.video-card:nth-child(3){top:calc(20px + min(20dvh,118px))}
   .stage-grid>.video-card:nth-child(4){top:calc(28px + min(40dvh,236px))}
   .call-status{display:none}
-  .caption-overlay{right:12px;bottom:clamp(172px,24dvh,205px);left:12px;width:auto;transform:none;gap:5px}
-  .caption-line{width:fit-content;max-width:100%;align-self:center;padding:8px 12px;border-radius:11px;font-size:clamp(14px,4vw,17px);line-height:1.35;white-space:normal;overflow-wrap:anywhere;text-overflow:clip}
   .side-panel{
     position:absolute;z-index:8;right:8px;bottom:10px;left:8px;display:grid;
     grid-template-rows:auto auto minmax(0,1fr);height:clamp(132px,20dvh,168px);min-height:0;border-radius:17px;
@@ -351,9 +338,9 @@ select:hover,input:not([type="checkbox"]):hover { border-color:rgba(184,156,255,
   .join-overlay{align-items:start;padding:8px}.join-card{max-height:calc(100dvh - 16px);margin:auto;padding:19px 16px;border-radius:22px}.join-brand{margin-bottom:15px}.join-heading{margin-bottom:12px}.join-heading h1{font-size:22px}.join-heading>p:last-child{display:none}.room-help{min-height:22px}.join-fields input,.join-fields select{min-height:40px}.form-row{gap:7px}.consent{margin-top:9px}
 }
 @media (max-width:380px) {
-  .brand-name{display:none}.meeting-meta{max-width:61vw}.side-panel{height:138px}.caption-overlay{bottom:178px}.caption-line{font-size:13px}
+  .brand-name{display:none}.meeting-meta{max-width:61vw}.side-panel{height:138px}
   .tool-button#mic-button,.tool-button#speech-button{width:42px;padding:0}
   .tool-button#mic-button .tool-label,.tool-button#speech-button .tool-label{display:none}
 }
-@media (max-height:620px) and (max-width:680px){.side-panel{height:112px}.caption-overlay{bottom:148px}}
+@media (max-height:620px) and (max-width:680px){.side-panel{height:112px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
