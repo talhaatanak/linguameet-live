@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#100d0b">
+  <meta name="theme-color" content="#090b10">
   <title>LinguaMeet — Canlı görüşme</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=lingua-pro-2027.2">
+  <link rel="icon" href="/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css?v=lingua-pro-2027.3">
   <script src="/socket.io/socket.io.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -16,7 +17,7 @@
   <div class="app">
     <header class="topbar">
       <a class="brand" href="/" aria-label="LinguaMeet ana sayfa">
-        <span class="brand-mark"><span>LM</span></span>
+        <span class="brand-mark"><img src="/logo.svg" alt=""></span>
         <span class="brand-name">Lingua<span>Meet</span></span>
       </a>
 
@@ -40,7 +41,7 @@
             <div class="video-placeholder" id="local-placeholder">
               <span>Siz</span>
             </div>
-            <div class="video-label" id="local-label">Siz · bağlanmadınız</div>
+            <button class="video-label camera-drag-handle" id="local-label" type="button" aria-label="Kendi görüntünü taşımak için sürükle veya ok tuşlarını kullan">Siz · bağlanmadınız</button>
           </article>
         </div>
         <div class="call-status" id="call-status" role="status">Görüşmeye katılmak için bilgilerinizi girin.</div>
@@ -75,7 +76,10 @@
           <button class="text-button" id="clear-transcript" type="button">Temizle</button>
         </div>
 
-        <p class="speech-preview" id="speech-preview" hidden aria-live="polite"></p>
+        <p class="speech-preview" id="speech-preview" hidden aria-live="polite">
+          <span class="interim-badge">ANLIK TASLAK</span>
+          <span id="speech-preview-text"></span>
+        </p>
         <div class="transcript" id="transcript" aria-live="polite">
           <div class="empty-state" id="empty-transcript">
             <span class="empty-icon">CC</span>
@@ -93,6 +97,9 @@
         <button class="tool-button" id="camera-button" type="button" aria-pressed="false" disabled>
           <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span class="tool-label">Kamera</span>
         </button>
+        <button class="tool-button" id="camera-settings-button" type="button" aria-label="Kamera ayarları" title="Kamera ayarları" aria-haspopup="dialog" aria-controls="camera-settings-dialog" disabled>
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 7h9m4 0h3M4 17h3m4 0h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></span><span class="tool-label">Görünüm</span>
+        </button>
         <button class="tool-button capture-button" id="speech-button" type="button" aria-label="Altyazı algıla" title="Altyazı algıla" aria-pressed="false" disabled>
           <span class="tool-icon">CC</span><span class="tool-label">Altyazı başlat</span>
         </button>
@@ -107,10 +114,60 @@
     </footer>
   </div>
 
+  <dialog class="camera-dialog" id="camera-settings-dialog" aria-labelledby="camera-settings-title">
+    <div class="camera-dialog-head">
+      <div>
+        <p class="eyebrow">GÖRÜNTÜNÜ KİŞİSELLEŞTİR</p>
+        <h2 id="camera-settings-title">Kamera ayarları</h2>
+      </div>
+      <form method="dialog">
+        <button class="camera-dialog-close" type="submit" aria-label="Kamera ayarlarını kapat">×</button>
+      </form>
+    </div>
+    <div class="camera-setting">
+      <label for="camera-quality">Görüntü kalitesi</label>
+      <select id="camera-quality" data-applied="1280x720">
+        <option value="854x480">480p · Dengeli</option>
+        <option value="1280x720" selected>720p · HD</option>
+        <option value="1920x1080">1080p · Full HD</option>
+      </select>
+      <p>Cihaz ve bağlantı kapasitesine göre en iyi kullanılabilir kalite uygulanır.</p>
+    </div>
+    <div class="camera-setting">
+      <label for="camera-effect">Kamera efekti</label>
+      <select id="camera-effect">
+        <option value="none">Doğal</option>
+        <option value="vivid">Canlı</option>
+        <option value="warm">Sıcak</option>
+        <option value="mono">Siyah-beyaz</option>
+        <option value="cool">Serin</option>
+      </select>
+      <p>Efekt, görüşmedeki katılımcılara da uygulanır.</p>
+    </div>
+    <div class="camera-setting">
+      <label for="camera-position">Kendi görüntümün konumu</label>
+      <select id="camera-position">
+        <option value="top-right" selected>Sağ üst</option>
+        <option value="top-left">Sol üst</option>
+        <option value="bottom-right">Sağ alt</option>
+        <option value="bottom-left">Sol alt</option>
+        <option value="free">Serbest konum</option>
+      </select>
+      <p>Katılımcılarla birlikteyken pencereyi istediğin yere sürükleyebilir veya bir köşe seçebilirsin.</p>
+    </div>
+    <div class="camera-setting">
+      <div class="camera-size-heading">
+        <label for="camera-size">Pencere boyutu</label>
+        <output id="camera-size-value" for="camera-size">28%</output>
+      </div>
+      <input id="camera-size" type="range" min="20" max="44" step="2" value="28">
+    </div>
+  </dialog>
+
   <section class="join-overlay" id="join-overlay" aria-labelledby="join-title">
     <form class="join-card" id="join-form">
       <div class="join-brand">
-        <span class="brand-mark"><span>LM</span></span>
+        <span class="brand-mark"><img src="/logo.svg" alt=""></span>
         <span class="brand-name">Lingua<span>Meet</span></span>
       </div>
 
@@ -174,7 +231,7 @@
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <section class="ended-overlay" id="ended-overlay" hidden>
     <div class="ended-card">
-      <span class="brand-mark"><span>LM</span></span>
+      <span class="brand-mark"><img src="/logo.svg" alt=""></span>
       <h2>Görüşme sona erdi</h2>
       <p>Yeni bir oda oluşturabilir veya mevcut bir bağlantıyla yeniden katılabilirsiniz.</p>
       <button id="return-button" type="button">Ana ekrana dön</button>

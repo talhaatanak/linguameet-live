@@ -10,6 +10,8 @@ Gerçek zamanlı, tarayıcı tabanlı grup görüşmesi ve katılımcı başına
 4. Yeni oda için **Yeni oda oluştur** seçeneğini kullanın ve kodu/davet linkini paylaşın. Diğer katılımcılar **Kodla odaya katıl** seçeneğine basıp bu kodu yazabilir; davet linki kodu otomatik doldurur.
 5. Konuşacağınız dili seçin, görüşmeye katılın ve **Altyazı algıla** düğmesine basın. Her katılımcı kendi hedef dilini seçebilir; katıldıktan sonra üstteki **Davet et** düğmesiyle odayı tekrar paylaşabilirsiniz.
 
+Görüşme sırasında **Görünüm** ayarlarından 480p, 720p HD veya 1080p seçebilir; kamera efektini, kendi görüntünüzün boyutunu ve katılımcı pencereleri arasındaki konumunu ayarlayabilirsiniz. Pencereyi sürükleyerek veya klavyedeki ok tuşlarıyla da taşıyabilirsiniz. Kalite, kamera ve ağ kapasitesine bağlı olarak en iyi kullanılabilir çözünürlüğe ayarlanır.
+
 ## Ücretsiz HTTPS dağıtımı
 
 GitHub Pages Node.js/Socket.IO sunucusunu çalıştırmadığı için bu uygulama doğrudan GitHub Pages'te barındırılamaz. Depodaki `render.yaml`, Render ücretsiz web servisi dağıtımını tanımlar:
@@ -23,8 +25,9 @@ Render ücretsiz servisleri boşta kalınca uykuya geçebilir ve ilk istek gecik
 ## Gerçek zamanlı bileşenler
 
 - Ses ve video, Socket.IO sinyalleşmesiyle kurulan WebRTC eşler arası bağlantılarından aktarılır.
-- Mikrofon sesi Web Audio API ile 16 kHz PCM'e dönüştürülür ve sunucudan Deepgram'ın canlı konuşma tanıma WebSocket'ine iletilir. Bu, tarayıcı `SpeechRecognition` servisine bağımlı değildir.
-- Tanınan son konuşma parçaları Socket.IO üzerinden odaya iletilir ve her katılımcının hedef diline ayrı çevrilir.
+- Mikrofon sesi yankı giderme, gürültü bastırma ve otomatik kazanç denetimi istekleriyle alınır; Web Audio API ile 16 kHz PCM'e dönüştürülüp Deepgram'ın canlı konuşma tanıma WebSocket'ine iletilir. Bu, tarayıcı `SpeechRecognition` servisine bağımlı değildir.
+- Ara tanıma metni canlı taslak olarak gösterilir; kesinleşen cümleler konuşma listesine eklenir. Kaynak ve hedef dili aynı olan katılımcılar için harici çeviri çağrısı yapılmaz.
+- Tanınan son konuşma parçaları Socket.IO üzerinden odaya iletilir ve her katılımcının hedef diline ayrı çevrilir. Kamera efektleri Canvas video akışı olarak WebRTC katılımcılarına gönderilir.
 - Çeviri sunucuda yapılır; DeepL API Free, Google Cloud Translation veya LibreTranslate uyumlu bir servis kullanılabilir. Sağlayıcı anahtarı tarayıcıya verilmez. Çeviri servisi erişilemiyorsa özgün altyazı yine görünür; çeviri alanında hata durumu belirtilir.
 
 ## DeepL API Free (Google Cloud faturalandırması olmadan)

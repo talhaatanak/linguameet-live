@@ -28,7 +28,7 @@ app.get("/api/config", (request, response) => {
 });
 
 async function translate(text, source, target) {
-  if (source === target) return text;
+  if (source.toLowerCase() === target.toLowerCase()) return text;
 
   if (process.env.DEEPL_AUTH_KEY) {
     const result = await fetch("https://api-free.deepl.com/v2/translate", {
