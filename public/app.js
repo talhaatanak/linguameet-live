@@ -20,6 +20,7 @@
     "create-room-mode", "join-room-mode", "room-help",
     "source-language", "join-target-language", "target-language", "privacy-consent",
     "local-video", "local-placeholder", "local-label", "stage-grid", "call-status",
+    "caption-overlay",
     "meeting-state", "participant-count", "meeting-copy-invite", "mic-button", "camera-button", "speech-button",
     "caption-toggle", "transcript", "speech-preview", "empty-transcript", "clear-transcript", "hand-button",
     "leave-button", "toast", "ended-overlay", "return-button"
@@ -246,6 +247,16 @@
 
   function addCaption(caption) {
     elements["empty-transcript"].hidden = true;
+    elements["caption-overlay"].hidden = false;
+    const translatedText = caption.translatedText
+      || (caption.sourceLang === caption.targetLang ? caption.originalText : "Çeviri kullanılamıyor");
+    const overlayLine = document.createElement("div");
+    overlayLine.className = "caption-line";
+    overlayLine.textContent = translatedText;
+    elements["caption-overlay"].append(overlayLine);
+    const overlayLines = elements["caption-overlay"].querySelectorAll(".caption-line");
+    if (overlayLines.length > 3) overlayLines[0].remove();
+
     const article = document.createElement("article");
     article.className = "utterance";
     const top = document.createElement("div");
@@ -267,6 +278,10 @@
     top.append(speaker, time);
     article.append(top, original, translated);
     elements.transcript.append(article);
+    const utterances = elements.transcript.querySelectorAll(".utterance");
+    if (utterances.length > 3) {
+      utterances[0].remove();
+    }
     elements.transcript.scrollTop = elements.transcript.scrollHeight;
   }
 
@@ -423,6 +438,7 @@
       elements["local-label"].textContent = `${name} · siz`;
       elements["target-language"].value = elements["join-target-language"].value;
       elements["join-overlay"].hidden = true;
+      document.querySelector(".workspace").classList.add("meeting-active");
       enableCallControls(false);
       updateParticipantCount();
       connectSocket(roomId, name, elements["source-language"].value);
@@ -478,6 +494,8 @@
 
   elements["clear-transcript"].addEventListener("click", () => {
     elements.transcript.querySelectorAll(".utterance").forEach((line) => line.remove());
+    elements["caption-overlay"].querySelectorAll(".caption-line").forEach((line) => line.remove());
+    elements["caption-overlay"].hidden = true;
     elements["empty-transcript"].hidden = false;
   });
 

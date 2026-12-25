@@ -2,22 +2,34 @@
 <html lang="tr">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111827">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100d0b">
   <title>LinguaMeet — Canlı görüşme</title>
-  <link rel="stylesheet" href="/styles.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css?v=fox-2027">
   <script src="/socket.io/socket.io.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <div class="app">
     <header class="topbar">
-      <a class="brand" href="/" aria-label="LinguaMeet ana sayfa"><span class="brand-mark">↗</span><span>Lingua<span class="brand-accent">Meet</span></span></a>
-      <div class="meeting-title" id="meeting-title">Canlı çok dilli görüşme</div>
-      <div class="topbar-actions">
-        <button class="invite-button" id="meeting-copy-invite" type="button" disabled><span aria-hidden="true">↗</span> Davet et</button>
-        <div class="meeting-meta"><span class="live-dot"></span><span id="meeting-state">Bağlanmadı</span><span id="participant-count"></span></div>
+      <a class="brand" href="/" aria-label="LinguaMeet ana sayfa">
+        <span class="brand-mark"><span>LM</span></span>
+        <span class="brand-name">Lingua<span>Meet</span></span>
+      </a>
+
+      <div class="meeting-meta">
+        <span class="live-dot"></span>
+        <span id="meeting-state">Bağlanmadı</span>
+        <span id="participant-count"></span>
       </div>
+
+      <button class="invite-button" id="meeting-copy-invite" type="button" disabled>
+        <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M13 5h6v6M19 5l-9 9"/><path d="M18 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></span>
+        <span>Davet et</span>
+      </button>
     </header>
 
     <main class="workspace">
@@ -25,20 +37,27 @@
         <div class="stage-grid" id="stage-grid">
           <article class="video-card local-card" id="local-card">
             <video id="local-video" autoplay muted playsinline></video>
-            <div class="video-placeholder" id="local-placeholder">Siz</div>
+            <div class="video-placeholder" id="local-placeholder">
+              <span>Siz</span>
+            </div>
             <div class="video-label" id="local-label">Siz · bağlanmadınız</div>
           </article>
         </div>
+        <div class="caption-overlay" id="caption-overlay" aria-live="polite" hidden></div>
         <div class="call-status" id="call-status" role="status">Görüşmeye katılmak için bilgilerinizi girin.</div>
       </section>
 
       <aside class="side-panel" aria-label="Canlı altyazılar">
         <div class="panel-heading">
-          <h1>Size özel altyazılar</h1>
-          <p>Her katılımcı kendi altyazı dilini seçer. Konuşma dili ayrıca seçilir.</p>
+          <div>
+            <p class="eyebrow">CANLI ÇEVİRİ</p>
+            <h1>Altyazılar</h1>
+          </div>
+          <span class="caption-status"><span></span> Aktif</span>
         </div>
-        <div class="language-control">
-          <label for="target-language">Altyazı dilim</label>
+
+        <div class="panel-tools">
+          <label for="target-language">Altyazı dili</label>
           <select id="target-language">
             <option value="tr">Türkçe</option>
             <option value="en">English</option>
@@ -47,70 +66,120 @@
             <option value="fr">Français</option>
             <option value="es">Español</option>
           </select>
+          <button class="caption-toggle" id="caption-toggle" type="button" aria-pressed="true" disabled>
+            Altyazıları kapat
+          </button>
         </div>
-        <button class="caption-toggle" id="caption-toggle" type="button" aria-pressed="true" disabled>Altyazıları kapat</button>
-        <div class="transcript-head"><h2>Canlı döküm</h2><button class="text-button" id="clear-transcript" type="button">Temizle</button></div>
+
+        <div class="transcript-head">
+          <h2>Konuşmalar</h2>
+          <button class="text-button" id="clear-transcript" type="button">Temizle</button>
+        </div>
+
         <p class="speech-preview" id="speech-preview" hidden aria-live="polite"></p>
         <div class="transcript" id="transcript" aria-live="polite">
-          <p class="empty-state" id="empty-transcript">Görüşmeye katılıp altyazı algılamayı başlattığınızda konuşmalar burada görünür.</p>
+          <div class="empty-state" id="empty-transcript">
+            <span class="empty-icon">CC</span>
+            <p>Altyazı algılamayı başlatınca konuşmalar burada görünecek.</p>
+          </div>
         </div>
-        <div class="panel-note">Canlı altyazı için mikrofon sesi Deepgram'a, tanınan metin ise sunucuda yapılandırılan çeviri servisine gönderilir.</div>
       </aside>
     </main>
 
     <footer class="toolbar-wrap">
       <nav class="toolbar" aria-label="Görüşme kontrolleri">
-        <button class="tool-button" id="mic-button" type="button" aria-pressed="false" disabled><span class="tool-icon">♬</span><span class="tool-label">Mikrofon</span></button>
-        <button class="tool-button" id="camera-button" type="button" aria-pressed="false" disabled><span class="tool-icon">▣</span><span class="tool-label">Kamera</span></button>
-        <button class="tool-button" id="speech-button" type="button" aria-pressed="false" disabled><span class="tool-icon">CC</span><span class="tool-label">Altyazı algıla</span></button>
+        <button class="tool-button" id="mic-button" type="button" aria-pressed="false" disabled>
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></span><span class="tool-label">Mikrofon</span>
+        </button>
+        <button class="tool-button" id="camera-button" type="button" aria-pressed="false" disabled>
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span class="tool-label">Kamera</span>
+        </button>
+        <button class="tool-button capture-button" id="speech-button" type="button" aria-pressed="false" disabled>
+          <span class="tool-icon">CC</span><span class="tool-label">Altyazı başlat</span>
+        </button>
         <span class="divider" aria-hidden="true"></span>
-        <button class="tool-button" id="hand-button" type="button" aria-pressed="false" disabled><span class="tool-icon">✋</span><span class="tool-label">El kaldır</span></button>
-        <button class="tool-button leave" id="leave-button" type="button" disabled><span class="tool-icon">↗</span><span class="tool-label">Ayrıl</span></button>
+        <button class="tool-button" id="hand-button" type="button" aria-pressed="false" disabled>
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 11V5a1.5 1.5 0 0 1 3 0v5-7a1.5 1.5 0 0 1 3 0v7-5a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v6c0 4-2.5 7-6.5 7h-1c-2.2 0-3.6-1-4.8-2.8L4 13.8a1.8 1.8 0 0 1 2.7-2.3L8 13"/></svg></span><span class="tool-label">El kaldır</span>
+        </button>
+        <button class="tool-button leave" id="leave-button" type="button" disabled>
+          <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 9.5a13 13 0 0 1 14 0l-1.5 4a1 1 0 0 1-1.3.6l-2.3-.9a1 1 0 0 1-.6-1.1l.3-1.6a10 10 0 0 0-3.2 0l.3 1.6a1 1 0 0 1-.6 1.1l-2.3.9a1 1 0 0 1-1.3-.6z"/></svg></span><span class="tool-label">Ayrıl</span>
+        </button>
       </nav>
     </footer>
   </div>
 
   <section class="join-overlay" id="join-overlay" aria-labelledby="join-title">
     <form class="join-card" id="join-form">
-      <div class="brand join-brand"><span class="brand-mark">↗</span><span>Lingua<span class="brand-accent">Meet</span></span></div>
-      <h1 id="join-title">Çok dilli görüşmeye katıl</h1>
-      <p class="join-description">Video görüşmesi yapın; konuşmaları kendi dilinizde canlı altyazı olarak görün.</p>
+      <div class="join-brand">
+        <span class="brand-mark"><span>LM</span></span>
+        <span class="brand-name">Lingua<span>Meet</span></span>
+      </div>
+
+      <div class="join-heading">
+        <p class="eyebrow">DÜNYAYLA KONUS</p>
+        <h1 id="join-title">Görüşmeye katıl</h1>
+        <p>Konuştuğun dilde değil, herkesin kendi dilinde anlaşın.</p>
+      </div>
+
       <div class="room-mode" role="group" aria-label="Oda işlemi">
-        <button id="create-room-mode" type="button" aria-pressed="true">Yeni oda oluştur</button>
-        <button id="join-room-mode" type="button" aria-pressed="false">Kodla odaya katıl</button>
+        <button id="create-room-mode" type="button" aria-pressed="true">Yeni oda</button>
+        <button id="join-room-mode" type="button" aria-pressed="false">Odaya katıl</button>
       </div>
-      <p class="room-help" id="room-help">Bu yeni odanın kodunu diğer katılımcılarla paylaşın.</p>
-      <label for="display-name">Adınız</label>
-      <input id="display-name" name="name" maxlength="48" autocomplete="name" placeholder="Örn. Ayşe Yılmaz" required>
-      <label for="room-id">Oda kodu</label>
-      <div class="room-row">
-        <input id="room-id" name="room" maxlength="64" placeholder="Otomatik oluşturuldu" required>
-        <button class="copy-link-button" id="copy-invite" type="button">Bağlantıyı kopyala</button>
-      </div>
-      <div class="form-row">
-        <div><label for="source-language">Ben konuşacağım</label>
-          <select id="source-language">
-            <option value="uk-UA">Ukraynaca</option><option value="tr-TR">Türkçe</option><option value="en-US">English</option>
-            <option value="de-DE">Deutsch</option><option value="fr-FR">Français</option><option value="es-ES">Español</option>
-          </select>
+      <p class="room-help" id="room-help">Bu odanın bağlantısını katılımcılarla paylaşın.</p>
+
+      <div class="join-fields">
+        <label for="display-name">Adınız</label>
+        <input id="display-name" name="name" maxlength="48" autocomplete="name" placeholder="Adınızı yazın" required>
+
+        <label for="room-id">Oda kodu</label>
+        <div class="room-row">
+          <input id="room-id" name="room" maxlength="64" placeholder="Otomatik oluşturuldu" required>
+          <button class="copy-link-button" id="copy-invite" type="button" aria-label="Bağlantıyı kopyala"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 5h6v6M19 5l-9 9"/><path d="M18 13v5a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg></button>
         </div>
-        <div><label for="join-target-language">Altyazı dilim</label>
-          <select id="join-target-language">
-            <option value="tr">Türkçe</option><option value="en">English</option><option value="uk">Українська</option>
-            <option value="de">Deutsch</option><option value="fr">Français</option><option value="es">Español</option>
-          </select>
+
+        <div class="form-row">
+          <div>
+            <label for="source-language">Konuşma dilim</label>
+            <select id="source-language">
+              <option value="uk-UA">Українська</option>
+              <option value="tr-TR">Türkçe</option>
+              <option value="en-US">English</option>
+              <option value="de-DE">Deutsch</option>
+              <option value="fr-FR">Français</option>
+              <option value="es-ES">Español</option>
+            </select>
+          </div>
+          <div>
+            <label for="join-target-language">Altyazı dilim</label>
+            <select id="join-target-language">
+              <option value="tr">Türkçe</option>
+              <option value="en">English</option>
+              <option value="uk">Українська</option>
+              <option value="de">Deutsch</option>
+              <option value="fr">Français</option>
+              <option value="es">Español</option>
+            </select>
+          </div>
         </div>
       </div>
-      <label class="consent"><input id="privacy-consent" type="checkbox" required><span>Mikrofon/kamera erişimini; altyazı için sesimin Deepgram'a, konuşma metnimin ise sunucuda yapılandırılan çeviri sağlayıcısına (DeepL, Google veya LibreTranslate) gönderileceğini anlıyorum.</span></label>
+
+      <label class="consent">
+        <input id="privacy-consent" type="checkbox" required>
+        <span>Mikrofon ve kamera erişimini, sesin ve metnin çeviri hizmetlerine gönderilmesini onaylıyorum.</span>
+      </label>
       <p class="form-error" id="join-error" role="alert"></p>
-      <button class="join-button" id="join-button" type="submit">Odaya katıl</button>
-      <p class="join-footnote">Görüşmeye girdikten sonra canlı altyazıyı başlatın. Altyazı için Deepgram API anahtarı sunucuda yapılandırılmış olmalıdır.</p>
+      <button class="join-button" id="join-button" type="submit">Görüşmeye gir</button>
     </form>
   </section>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
   <section class="ended-overlay" id="ended-overlay" hidden>
-    <div class="ended-card"><h2>Görüşmeden ayrıldınız</h2><p>Yeni bir görüşme başlatmak için sayfayı yenileyin.</p><button id="return-button" type="button">Giriş ekranına dön</button></div>
+    <div class="ended-card">
+      <span class="brand-mark"><span>LM</span></span>
+      <h2>Görüşme sona erdi</h2>
+      <p>Yeni bir oda oluşturabilir veya mevcut bir bağlantıyla yeniden katılabilirsiniz.</p>
+      <button id="return-button" type="button">Ana ekrana dön</button>
+    </div>
   </section>
 </body>
 </html>

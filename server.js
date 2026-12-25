@@ -141,6 +141,15 @@ async function broadcastCaption(socket, text) {
   }));
 }
 
+function queueCaption(socket, text) {
+  const previous = socket.data.captionQueue || Promise.resolve();
+  const next = previous
+    .catch(() => undefined)
+    .then(() => broadcastCaption(socket, text));
+  socket.data.captionQueue = next;
+  return next;
+}
+
 function closeTranscription(socket) {
   const transcription = socket.data.transcription;
   if (!transcription) return;
@@ -174,6 +183,7 @@ io.on("connection", (socket) => {
     socket.data.name = payload.name.trim();
     socket.data.sourceLang = payload.sourceLang;
     socket.data.targetLang = payload.targetLang;
+    socket.data.captionQueue = Promise.resolve();
     await socket.join(roomId);
 
     socket.emit("room-peers", existing.map((peer) => ({
@@ -204,15 +214,17 @@ io.on("connection", (socket) => {
     }
 
     closeTranscription(socket);
+    socket.data.lastFinalText = "";
     const params = new URLSearchParams({
       model: "nova-3",
       language: socket.data.sourceLang,
       encoding: "linear16",
       sample_rate: "16000",
       channels: "1",
-      interim_results: "true",
+      interim_results: "false",
       smart_format: "true",
-      utterance_end_ms: "1000"
+      utterance_end_ms: "700",
+      endpointing: "300"
     });
     const transcription = new WebSocket(`wss://api.deepgram.com/v1/listen?${params}`, {
       headers: { Authorization: `Token ${process.env.DEEPGRAM_API_KEY}` }
@@ -247,8 +259,10 @@ io.on("connection", (socket) => {
       const text = message.channel?.alternatives?.[0]?.transcript?.trim();
       if (!text) return;
       if (message.is_final) {
+        if (socket.data.lastFinalText === text) return;
+        socket.data.lastFinalText = text;
         socket.emit("caption-preview", { text: "" });
-        broadcastCaption(socket, text).catch((error) => {
+        queueCaption(socket, text).catch((error) => {
           console.error("Could not broadcast caption:", error);
           socket.emit("caption-error", { message: "Altyazı görüşmedeki katılımcılara iletilemedi." });
         });
