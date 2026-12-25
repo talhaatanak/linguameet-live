@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/styles.css?v=lingua-pro-2027">
+  <link rel="stylesheet" href="/styles.css?v=lingua-pro-2027.1">
   <script src="/socket.io/socket.io.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
@@ -88,13 +88,13 @@
 
     <footer class="toolbar-wrap">
       <nav class="toolbar" aria-label="Görüşme kontrolleri">
-        <button class="tool-button" id="mic-button" type="button" aria-pressed="false" disabled>
+        <button class="tool-button" id="mic-button" type="button" aria-label="Mikrofon" title="Mikrofon" aria-pressed="false" disabled>
           <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 18v3m-4 0h8"/></svg></span><span class="tool-label">Mikrofon</span>
         </button>
         <button class="tool-button" id="camera-button" type="button" aria-pressed="false" disabled>
           <span class="tool-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="3"/><path d="m16 10 5-3v10l-5-3z"/></svg></span><span class="tool-label">Kamera</span>
         </button>
-        <button class="tool-button capture-button" id="speech-button" type="button" aria-pressed="false" disabled>
+        <button class="tool-button capture-button" id="speech-button" type="button" aria-label="Altyazı algıla" title="Altyazı algıla" aria-pressed="false" disabled>
           <span class="tool-icon">CC</span><span class="tool-label">Altyazı başlat</span>
         </button>
         <span class="divider" aria-hidden="true"></span>
@@ -165,7 +165,7 @@
 
       <label class="consent">
         <input id="privacy-consent" type="checkbox" required>
-        <span>Mikrofon ve kamera erişimini, sesin ve metnin çeviri hizmetlerine gönderilmesini onaylıyorum.</span>
+        <span>Mikrofon/kamera erişimini; altyazı için sesimin Deepgram'a, konuşma metnimin ise sunucuda yapılandırılan çeviri sağlayıcısına gönderilmesini onaylıyorum.</span>
       </label>
       <p class="form-error" id="join-error" role="alert"></p>
       <button class="join-button" id="join-button" type="submit">Görüşmeye gir</button>
